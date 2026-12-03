@@ -1,4 +1,8 @@
+import pretty_midi
+import numpy as np
+import numpy.random as rng
 
+# Genom constraints and SPECIFICATIONS
 
 def genome_to_midi(genome, step=STEP, velocity=15): # velocity must be between (0, 16]
 
@@ -36,10 +40,19 @@ def genome_to_midi(genome, step=STEP, velocity=15): # velocity must be between (
     return pm
 
 
+# valid pitches in the range [low, high]
+# on KEY SCALE 
 def scale_pitches(low, high, root=ROOT):
     return np.array([p for p in range(low, high + 1)
                      if (p - root) % 12 in SCALE])
 
+
+CHANNEL_RANGES = [(60, 84), (60, 84), (36, 59)]   # p1, p2, triangle
+# TODO: add more minor and other scales
+SCALE = np.array([0, 2, 4, 5, 7, 9, 11])   # major 
+# roman algorithm specification i ii iii IV V vi VII
+# notes                         C D   E  F  G  A  B
+# in semi-tones                 0 2   4  5  7  9  11 
 
 CHANNEL_PITCHES = [scale_pitches(lo, hi) for lo, hi in CHANNEL_RANGES]
 
@@ -66,3 +79,17 @@ def random_noise(rng, hit_prob=NOISE_HIT_PROB):
 def random_genome(rng):
     rows = [random_channel(rng, p) for p in CHANNEL_PITCHES]
     return np.vstack(rows + [random_noise(rng)])
+
+
+def mutate(genome, rng, p_mut=P_MUT, noise_range=NOISE_RANGE):
+    """Random reset per cell. Pitched channels draw from their own in-scale range."""
+    child = genome.copy()
+    for ch in range(genome.shape[0]):
+        mask = rng.random(genome.shape[1]) < p_mut
+        if ch == NOISE:
+            child[ch, mask] = rng.integers(0, noise_range + 1, size=mask.sum())
+        else:
+            pitches = CHANNEL_PITCHES[ch]
+            vals = rng.integers(0, len(pitches) + 1, size=mask.sum())
+            child[ch, mask] = np.where(vals == 0, 0, pitches[vals - 1] + 1)
+    return child

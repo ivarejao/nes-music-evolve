@@ -6,7 +6,9 @@ Genome: (N_CH, TIME) integer matrix, flattened to 1D for PyGAD.
 """
 from itertools import groupby
 
-from nesmdb.MIDI import MIDIHandler
+from src.genetic_algorithm.genome import genome_to_midi, random_genome
+from src.genetic_algorithm.fitness import fitness
+from src.nesmdb.MIDI import MIDIHandler
 
 import numpy as np
 import pretty_midi
@@ -37,8 +39,6 @@ TIME = int(DURATION / STEP)    # 80
 BEAT = 4                       # steps per beat
 VELOCITY = 15
 ROOT = 9                       # 0 = C
-SCALE = np.array([0, 2, 4, 5, 7, 9, 11])   # major
-CHANNEL_RANGES = [(60, 84), (60, 84), (36, 59)]   # p1, p2, triangle
 NOISE_RANGE = 16
 PITCHED = [0, 1, 2]
 NOISE = 3
@@ -61,23 +61,6 @@ TARGET_NOISE_HIT = 0.3
 OUTPUT_MIDI = "best.mid"
 
 rng = np.random.default_rng(RNG_SEED)
-
-
-# ============================================================
-# Genome generation
-# ============================================================
-
-
-
-# ============================================================
-# MIDI export
-# ============================================================
-
-
-
-# ============================================================
-# Fitness
-# ============================================================
 
 
 # ============================================================
@@ -125,13 +108,6 @@ def mutate(genome, rng, p_mut=P_MUT, noise_range=NOISE_RANGE):
 # ============================================================
 # PyGAD adapters (flat 1D <-> (N_CH, TIME))
 # ============================================================
-def to_matrix(solution):
-    return np.asarray(solution, dtype=np.int16).reshape(N_CH, TIME)
-
-
-def fitness_func(ga_instance, solution, solution_idx):
-    return fitness(to_matrix(solution))
-
 
 def crossover_func(parents, offspring_size, ga_instance):
     """PyGAD signature: (parents, offspring_size, ga_instance) -> offspring array."""
@@ -174,7 +150,7 @@ def main():
         initial_population=initial_population(),
         gene_type=int,
         parent_selection_type=PARENT_SELECTION,
-        keep_elitism=KEEP_ELITISM,
+        keep_elitism=True,
         crossover_type=crossover_func,
         mutation_type=mutation_func,
         on_generation=on_generation,

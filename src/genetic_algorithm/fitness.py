@@ -42,6 +42,9 @@ def channel_rhythm(row, notes, target_rest=TARGET_REST, max_rest_run=MAX_REST_RU
     on_beat = np.mean([s % beat == 0 for _, s, _ in notes]) if notes else 0.0
     return (density + rest_pen + on_beat) / 3
 
+def to_matrix(solution):
+    return np.asarray(solution, dtype=np.int16).reshape(N_CH, TIME)
+
 
 def fitness(genome):
     midi = genome_to_midi(genome)
@@ -49,3 +52,7 @@ def fitness(genome):
             + W_RHYTHM * rythm(genome)
             + W_HARMONY * harmony(midi))
     return total
+
+
+def fitness_func(ga_instance, solution, solution_idx):
+    return fitness(to_matrix(solution))
